@@ -361,8 +361,20 @@ and resets on drop, Esc, or a second without `dragover` (browsers repeat it
 every few hundred ms, so silence means the drag ended without saying so).
 Handles come from `DataTransferItem.getAsFileSystemHandle` (Edge/Chrome),
 asked for before the first `await`; without it the board opens for this
-visit only, with a note. `scripts/e2e-drop.mjs` drives real file drags
-through DevTools' `Input.dispatchDragEvent`, file handles included.
+visit only, with a note. The handle is only what the library keeps: the
+board on screen is read from the dropped `File`, because a browser can hand
+over a handle it then won't let the page read (Edge 158 throws a
+`SecurityError` from `getFile()` for drops made through DevTools).
+`scripts/e2e-drop.mjs` drives real file drags through DevTools'
+`Input.dispatchDragEvent`; it swaps such unreadable handles for readable
+copies in the page's private storage (OPFS), as a drop from Explorer would
+give, except in one check that uses the browser's own.
+
+Going back to the library after a board fails to open is a real Back, which
+lands a moment later. `useRoute.toLibrary` therefore shows the library at
+once: until the Back lands the address still names the board, and a second
+request (any re-render of App's address effect) used to go Back twice, out
+of the app (`about:blank` in a fresh tab).
 
 ## Offline
 

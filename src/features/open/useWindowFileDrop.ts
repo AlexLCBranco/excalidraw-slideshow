@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
 import { type DragSignal, isFileDrag, nextDragDepth } from "../../domain/drop";
-import type { Picked } from "./pickBoard";
+/**
+ * A dropped file. `file` is what was dropped, readable right away; `handle`,
+ * where the browser gives one, is what the library keeps to open it again.
+ * Opening goes through `file`: a browser may hand over a handle it then won't
+ * let the page read (Edge 158 does, for drops made through DevTools).
+ */
+export interface Dropped {
+  file: File;
+  handle: FileSystemFileHandle | null;
+}
 
 /** The browser repeats `dragover` every few hundred ms while a drag is over the page; this long without one, it's gone. */
 const QUIET_MS = 1000;
@@ -13,8 +22,8 @@ const carriesFiles = (e: DragEvent) => isFileDrag([...(e.dataTransfer?.types ?? 
 
 /**
  * Lets files be dropped anywhere on the window. Hands them over in the order
- * the browser gives them: as file handles where the browser offers them (so
- * they can join the library), else as plain files. Returns whether files are
+ * the browser gives them, each with its file handle where the browser offers
+ * one (so it can join the library). Returns whether files are
  * being dragged over the window, for the drop overlay.
  *
  * Listens in the capture phase on `window`, ahead of everything else on the
@@ -23,7 +32,7 @@ const carriesFiles = (e: DragEvent) => isFileDrag([...(e.dataTransfer?.types ?? 
  * the browser never opens what was dropped. Text dragged onto a text field is
  * the one thing let through.
  */
-export function useWindowFileDrop(onDrop: (dropped: Picked[]) => void) {
+export function useWindowFileDrop(onDrop: (dropped: Dropped[]) => void) {
   const [depth, setDepth] = useState(0);
   const latest = useRef(onDrop);
   useEffect(() => {
@@ -72,7 +81,7 @@ export function useWindowFileDrop(onDrop: (dropped: Picked[]) => void) {
       const dropped = await Promise.all(
         pending.map(async ({ file, handle }) => {
           const h = await handle;
-          return h?.kind === "file" ? (h as FileSystemFileHandle) : file;
+          return file && { file, handle: h?.kind === "file" ? (h as FileSystemFileHandle) : null };
         }),
       );
       latest.current(dropped.filter((d) => d !== null));

@@ -1,6 +1,6 @@
 # Excalidraw Slideshow — project summary
 
-_Last updated: 2026-11-29, v0.0.28_
+_Last updated: 2026-11-29, v0.0.29_
 
 ## What it is
 

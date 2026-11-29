@@ -41,13 +41,15 @@ export function useRoute() {
     setRoute(read());
   }, []);
 
-  /** Back to the library: a real Back when the board was opened from it, so history doesn't pile up. */
+  /**
+   * Back to the library: a real Back when the board was opened from it, so history doesn't pile up.
+   * The library shows at once, not when the Back lands: until then the address still names the
+   * board, and anything that asked again would go Back a second time, out of the app.
+   */
   const toLibrary = useCallback(() => {
     if ((history.state as { fromApp?: boolean } | null)?.fromApp) history.back();
-    else {
-      history.replaceState(null, "", "/");
-      setRoute(read());
-    }
+    else history.replaceState(null, "", "/");
+    setRoute({ boardId: null, page: null });
   }, []);
 
   return { route, openBoard, toLibrary };

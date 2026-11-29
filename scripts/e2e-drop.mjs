@@ -57,6 +57,8 @@ const write = (name, content) => {
 const A = write("e2e-drop-a.excalidraw", board(3));
 const B = write("e2e-drop-b.excalidraw", board(1));
 const C = write("e2e-drop-c.excalidraw", board(1));
+const D = write("e2e-drop-d.excalidraw", board(2));
+const BROKEN = write("e2e-drop-broken.excalidraw", "not a board");
 const PDF = write("e2e-drop-notes.pdf", "%PDF-1.4 not really");
 const PNG = write("e2e-drop-picture.png", Buffer.from("89504e470d0a1a0a", "hex"));
 // About 20 MB of embedded pictures, like the owner's big boards.
@@ -77,6 +79,32 @@ const downloads = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("download", (d) => downloads.push(d.suggestedFilename()));
 const cdp = await page.context().newCDPSession(page);
+// Edge 158 won't let a page read the file handle of a drop made through DevTools (getFile throws a
+// SecurityError), though the dropped File reads fine. A drop from File Explorer gives a readable
+// handle, so this swaps each unreadable one for a readable copy in the page's private storage,
+// unless `__rawDrops` is set, to check what happens with the browser's own.
+await page.addInitScript(() => {
+  const original = DataTransferItem.prototype.getAsFileSystemHandle;
+  if (!original) return;
+  DataTransferItem.prototype.getAsFileSystemHandle = function () {
+    const file = this.getAsFile();
+    const handle = original.call(this);
+    if (window.__rawDrops || !file) return handle;
+    return handle.then(async (h) => {
+      if (h?.kind !== "file") return h;
+      try {
+        await h.getFile();
+        return h;
+      } catch {
+        const copy = await (await navigator.storage.getDirectory()).getFileHandle(file.name, { create: true });
+        const out = await copy.createWritable();
+        await out.write(file);
+        await out.close();
+        return copy;
+      }
+    });
+  };
+});
 
 /** Drags `files` from outside the window to (x, y), hovering over each point of `path` on the way. */
 async function dragOver(files, path = [[700, 450]]) {
@@ -203,6 +231,33 @@ await page.click(card("e2e-drop-a"));
 await waitForTitle("e2e-drop-a");
 await page.waitForTimeout(500);
 check(hash() === 2, `reopened from the library, it resumes on the page last shown (page ${hash()})`);
+
+// ---- A file handle the browser won't let the page read ----
+
+await toLibrary();
+await page.evaluate(() => (window.__rawDrops = true));
+await drop([D]);
+await page.waitForFunction(() => document.title.startsWith("e2e-drop-d"), null, { timeout: 10_000 }).catch(() => {});
+check(path_() === "/view/e2e-drop-d.excalidraw" && (await page.title()).startsWith("e2e-drop-d"), `a drop still opens when the browser won't read its file handle (${path_()})`);
+
+// ---- A board that can't be opened ----
+
+// Back to the library is a real Back, and Back can take a moment to land: slow it down,
+// so anything that asks for the library again meanwhile shows up as a second Back.
+await toLibrary();
+await page.evaluate(() => {
+  window.__backs = 0;
+  const back = history.back.bind(history);
+  history.back = () => {
+    window.__backs++;
+    setTimeout(back, 1500);
+  };
+});
+await drop([BROKEN]);
+await page.waitForTimeout(2500);
+const backs = await page.evaluate(() => window.__backs).catch(() => -1);
+check(path_() === "/" && backs === 1, `a dropped board that can't be opened goes back to the library with one Back (${path_()}, ${backs} Back)`);
+check(await stayed().catch(() => false), "…and the page stays in the app");
 
 // ---- An unsupported file ----
 

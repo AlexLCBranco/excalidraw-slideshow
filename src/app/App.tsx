@@ -8,7 +8,7 @@ import { DropOverlay } from "../features/open/DropOverlay";
 import { type Picked, pickBoardFile, pickBoardFolder } from "../features/open/pickBoard";
 import { useBoardLoader } from "../features/open/useBoardLoader";
 import { useLaunchFiles } from "../features/open/useLaunchFiles";
-import { useWindowFileDrop } from "../features/open/useWindowFileDrop";
+import { type Dropped, useWindowFileDrop } from "../features/open/useWindowFileDrop";
 import { Slideshow } from "../features/slideshow/Slideshow";
 import { useToast } from "../features/slideshow/useToast";
 import { newGroupId } from "../lib/groups";
@@ -87,26 +87,28 @@ export function App() {
    * groups so it can be reopened (unless the browser gave no file handles).
    */
   const openDropped = useCallback(
-    async (dropped: readonly Picked[]) => {
-      const plan = planDrop(dropped.map((d) => d.name));
+    async (dropped: readonly Dropped[]) => {
+      const plan = planDrop(dropped.map((d) => d.file.name));
       const chosen = plan.open === "one" ? [dropped[plan.index]] : plan.open === "group" ? plan.indices.map((i) => dropped[i]) : [];
-      const handles = chosen.filter((p): p is FileSystemFileHandle => !(p instanceof File));
+      const handles = chosen.flatMap((d) => (d.handle ? [d.handle] : []));
       const note = [plan.note, handles.length < chosen.length ? SESSION_ONLY : ""].filter(Boolean).join(" · ");
       if (note) showDropNote(note, DROP_NOTE_MS);
-      if (chosen.length === 1) return openPicked(chosen[0]);
       if (chosen.length === 0) return;
 
-      const name = dropGroupName(chosen.map((p) => p.name));
-      if (handles.length < chosen.length) return present(newGroupId(), name, chosen);
+      // Shown from the dropped files themselves, which can always be read; the library keeps the handles.
+      const files = chosen.map((d) => d.file);
+      const name = chosen.length === 1 ? files[0].name : dropGroupName(files.map((f) => f.name));
+      if (handles.length < chosen.length) return present(chosen.length === 1 ? name : newGroupId(), name, files);
       // One at a time: each addition builds on the library the one before left.
       const ids: string[] = [];
       for (const handle of handles) ids.push(await library.add(handle));
+      if (chosen.length === 1) return present(ids[0], name, files);
       const same = library.groups.find((g) => g.picked && !g.missing && sameIds(g.entries.map((e) => e.id), ids));
       const group = same ? { id: same.id, name: same.name } : { id: newGroupId(), name };
       if (!same) library.saveGroup({ ...group, boardIds: ids });
-      present(group.id, group.name, chosen);
+      present(group.id, group.name, files);
     },
-    [library, openPicked, present, showDropNote],
+    [library, present, showDropNote],
   );
   const dragging = useWindowFileDrop(openDropped);
   useLaunchFiles(openPicked);
