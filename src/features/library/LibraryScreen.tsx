@@ -146,6 +146,17 @@ export function LibraryScreen(p: Props) {
           </p>
         )}
 
+        {/* Above the connected list, which can grow long enough to push it off the screen. */}
+        {p.state === "blocked" && (
+          <Hero title="Welcome back">
+            <p>Your browser asks once per visit before showing your boards again.</p>
+            <p className={styles.hint}>Choose “Allow on every visit” to skip this step next time.</p>
+            <button className={styles.primary} onClick={p.onAllowAccess}>
+              Show my boards
+            </button>
+          </Hero>
+        )}
+
         {p.sources.length > 0 && (
           <ul className={styles.sources} aria-label="Connected folders and files">
             {p.sources.map((s, i) => (
@@ -157,16 +168,6 @@ export function LibraryScreen(p: Props) {
               </li>
             ))}
           </ul>
-        )}
-
-        {p.state === "blocked" && (
-          <Hero title="Welcome back">
-            <p>Your browser asks once per visit before showing your boards again.</p>
-            <p className={styles.hint}>Choose “Allow on every visit” to skip this step next time.</p>
-            <button className={styles.primary} onClick={p.onAllowAccess}>
-              Show my boards
-            </button>
-          </Hero>
         )}
 
         {p.state === "ready" && p.sources.length === 0 && (

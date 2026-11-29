@@ -40,8 +40,14 @@ export const canConnectFolders = () => typeof window.showDirectoryPicker === "fu
 
 /** Whether the browser still lets this page read `source`. With `ask`, shows the browser's prompt. */
 export async function hasAccess(source: Source, ask = false) {
-  if ((await source.queryPermission?.(READ)) === "granted") return true;
-  return ask && (await source.requestPermission?.(READ)) === "granted";
+  try {
+    if ((await source.queryPermission?.(READ)) === "granted") return true;
+    return ask && (await source.requestPermission?.(READ)) === "granted";
+  } catch {
+    // The browser refuses a second prompt from the same click (the click's
+    // "user activation" is used up). Skip this one rather than lose the lot.
+    return false;
+  }
 }
 
 /** Every board in the given sources. Sources that can't be read are skipped. */

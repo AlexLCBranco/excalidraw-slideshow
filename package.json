@@ -1,7 +1,7 @@
 {
   "name": "excalidraw-slideshow",
   "private": true,
-  "version": "0.0.27",
+  "version": "0.0.28",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
     "e2e:zoom": "node scripts/e2e-zoom.mjs",
     "e2e:pages": "node scripts/e2e-pages.mjs",
     "e2e:select": "node scripts/e2e-select.mjs",
+    "e2e:library": "node scripts/e2e-library.mjs",
     "e2e:all": "node scripts/e2e-all.mjs",
     "lint": "oxlint",
     "postinstall": "node scripts/copy-fonts.mjs"
