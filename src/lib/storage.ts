@@ -2,7 +2,7 @@
  * Everything the app remembers between visits, all in this browser:
  *  - per board, the page height chosen, page cuts saved by hand, the page last shown and when it was
  *    last opened, and the groups put together by hand (localStorage), and
- *  - the connected folders and files, cached board thumbnails, and text and pictures added to boards
+ *  - the connected folders and files, the boards last found in them, cached board thumbnails, and text and pictures added to boards
  *    (IndexedDB, because file handles and images can't go in localStorage).
  * Every call tolerates storage being unavailable and falls back to "nothing saved".
  */
@@ -150,6 +150,10 @@ export async function loadSources(): Promise<Source[]> {
 }
 
 export const saveSources = (sources: Source[]) => withStore("readwrite", (s) => void s.put(sources, "sources"));
+
+/** The boards last found in the connected sources, file handles included: listed again before the browser lets the app re-read them. */
+export const loadBoardList = async <T>() => (await withStore<T[]>("readonly", (s) => s.get("boards"))) ?? [];
+export const saveBoardList = <T>(boards: readonly T[]) => withStore("readwrite", (s) => void s.put(boards, "boards"));
 
 /** A board's first page as an image, tagged with what it was drawn from. */
 export interface CachedThumbnail {

@@ -42,7 +42,8 @@ export function BoardCard({ entry, onOpen, place }: Props) {
         <span className={styles.name}>{displayName(entry.name)}</span>
         <span className={styles.meta}>
           {drawn && `${drawn.pageCount} ${drawn.pageCount === 1 ? "page" : "pages"} · `}
-          {formatSize(entry.size)} · edited {formatAgo(entry.lastModified)}
+          {/* Unknown for a file the browser hasn't let the app read yet this visit. */}
+          {Number.isFinite(entry.size) && `${formatSize(entry.size)} · edited ${formatAgo(entry.lastModified)}`}
         </span>
         {entry.folder && <span className={styles.folder}>{entry.folder}</span>}
       </span>

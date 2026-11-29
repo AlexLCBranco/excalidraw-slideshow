@@ -50,23 +50,16 @@ export async function hasAccess(source: Source, ask = false) {
   }
 }
 
-/** Every board in the given sources. Sources that can't be read are skipped. */
-export async function scanSources(sources: readonly Source[]): Promise<BoardEntry[]> {
-  const found = await Promise.all(
-    sources.map(async (source) => {
-      const entries: BoardEntry[] = [];
-      try {
-        if (source.kind === "file") entries.push(await entryFor(source, source.name, ""));
-        else await walk(source, source.name, 0, entries);
-      } catch {
-        // Moved, deleted or no longer allowed: show what the other sources have.
-      }
-      return entries;
-    }),
-  );
-  // Two sources with the same name and path would clash in the address bar; keep one.
-  const byId = new Map(found.flat().map((e) => [e.id, e]));
-  return [...byId.values()];
+/** Every board in a source, or null when it can't be read (moved, deleted or not allowed right now). */
+export async function scanSource(source: Source): Promise<BoardEntry[] | null> {
+  const entries: BoardEntry[] = [];
+  try {
+    if (source.kind === "file") entries.push(await entryFor(source, source.name, ""));
+    else await walk(source, source.name, 0, entries);
+    return entries;
+  } catch {
+    return null;
+  }
 }
 
 async function walk(dir: FileSystemDirectoryHandle, path: string, depth: number, out: BoardEntry[]) {
@@ -106,7 +99,8 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * A board's first page as an image, plus its page count. Served from the
- * cache while the file is unchanged; otherwise the board is read and drawn.
+ * cache while the file is unchanged (or can't be read right now); otherwise
+ * the board is read and drawn.
  */
 export function boardThumbnail(entry: BoardEntry): Promise<CachedThumbnail | null> {
   const pageHeight = loadPageHeight(entry.name) ?? DEFAULT_PAGE_HEIGHT;
@@ -114,7 +108,15 @@ export function boardThumbnail(entry: BoardEntry): Promise<CachedThumbnail | nul
   const job = queue.then(async () => {
     const cached = await loadThumbnail(entry.id);
     if (cached?.stamp === stamp) return cached;
-    const board = await readBoardFile(await entry.handle.getFile());
+    let file: File;
+    try {
+      file = await entry.handle.getFile();
+    } catch (e) {
+      // Not readable until the browser is asked again: last visit's picture will do.
+      if (cached) return cached;
+      throw e;
+    }
+    const board = await readBoardFile(file);
     if (typeof board === "string") return null;
     const pages = boardPages(board, pageHeight);
     const image = await renderPage(board, pages[0], THUMB_SIZE);

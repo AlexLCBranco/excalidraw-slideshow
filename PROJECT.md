@@ -1,6 +1,6 @@
 # Excalidraw Slideshow — project summary
 
-_Last updated: 2026-11-29, v0.0.29_
+_Last updated: 2026-11-29, v0.0.30_
 
 ## What it is
 
@@ -33,8 +33,9 @@ camera maths live in `domain/`, which has the tests.
 - Whole-board view (W) to move, add or remove page cuts by hand, saved only
   when the owner presses Save
 - Library: connect folders or files once, boards listed with a picture of
-  their first page, refreshed when boards change. On each visit one click on
-  "Show my boards" (kept at the top, above the connected list) brings them back
+  their first page, refreshed when boards change. On a new visit the cards
+  show straight away as last time; clicking one opens it (the browser asks
+  first if it needs to), and "Show my boards" checks for new ones
 - Drag files from File Explorer onto the window, on either screen: a board
   or workbook opens and joins the library; several boards open as a group
   in the order dropped; anything else just says "Can't open .pdf files"
@@ -74,8 +75,8 @@ camera maths live in `domain/`, which has the tests.
 ## Open problems
 
 - Every dropped file joins the library as its own connected item (the owner
-  has ~17), and the browser asks for each one separately, one per click.
-  Connecting their folder once instead needs only one click
+  has ~17), and the browser asks about each one separately, on the click
+  that opens it. Connecting their folder instead means one question
 
 - Workbooks: bold/italic text shows plain (the app lists what it draws
   differently on opening); charts and Excel-drawn shapes don't show, and

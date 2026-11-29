@@ -12,6 +12,7 @@ import { type Dropped, useWindowFileDrop } from "../features/open/useWindowFileD
 import { Slideshow } from "../features/slideshow/Slideshow";
 import { useToast } from "../features/slideshow/useToast";
 import { newGroupId } from "../lib/groups";
+import { hasAccess } from "../lib/library";
 import styles from "./App.module.css";
 import { useAutoUpdate } from "./useAutoUpdate";
 import { showPageInAddress, useRoute } from "./useRoute";
@@ -23,6 +24,11 @@ const DROP_NOTE_MS = 5000;
 const SESSION_ONLY = "Opened for now only: this browser can't add dropped files to the library";
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** From a card's click: asks the browser, where it hasn't yet this visit, to let the app read these boards. */
+async function allow(handles: readonly FileSystemFileHandle[]) {
+  for (const h of handles) await hasAccess(h, true);
+}
 
 /** Two screens, chosen by the address bar: the library, and a board being presented. */
 export function App() {
@@ -43,6 +49,8 @@ export function App() {
       toLibrary();
       return;
     }
+    // The browser won't let a board be read before a click; the library shows it meanwhile.
+    if (library.state === "blocked") return;
     const entry = library.entries.find((e) => e.id === id);
     const group = library.groups.find((g) => g.id === id);
     if (entry) void load(id, entry.name, [entry.handle]);
@@ -135,8 +143,11 @@ export function App() {
             groups={library.groups}
             notice={error}
             onDismissNotice={() => setError("")}
-            onOpen={(entry) => present(entry.id, entry.name, [entry.handle])}
-            onOpenGroup={(group) => present(group.id, group.name, group.entries.map((e) => e.handle))}
+            onOpen={(entry) => void allow([entry.handle]).then(() => present(entry.id, entry.name, [entry.handle]))}
+            onOpenGroup={(group) => {
+              const handles = group.entries.map((e) => e.handle);
+              void allow(handles).then(() => present(group.id, group.name, handles));
+            }}
             onSaveGroup={library.saveGroup}
             onRemoveGroup={library.removeGroup}
             onOpenFile={openFile}

@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { folderGroups, pickedGroups } from "../../lib/groups";
-import { type BoardEntry, hasAccess, idWithin, scanSources } from "../../lib/library";
-import { loadGroups, loadSources, type SavedGroup, type Source, saveGroups, saveSources } from "../../lib/storage";
+import { type BoardEntry, hasAccess, idWithin, scanSource } from "../../lib/library";
+import {
+  loadBoardList,
+  loadGroups,
+  loadSources,
+  type SavedGroup,
+  type Source,
+  saveBoardList,
+  saveGroups,
+  saveSources,
+} from "../../lib/storage";
 
 /**
  * "loading": reading what was connected before.
- * "blocked": sources exist, but the browser wants a click before reading them again.
+ * "blocked": the browser wants a click before reading some sources again. Their
+ *   boards from last visit are listed meanwhile, and open with a click on their card.
  * "ready": entries are listed (possibly none).
  */
 export type LibraryState = "loading" | "blocked" | "ready";
@@ -32,12 +42,17 @@ export function useLibrary() {
     // One at a time: the browser shows one permission prompt per source.
     const allowed: boolean[] = [];
     for (const s of list) allowed.push(await hasAccess(s, ask));
-    if (list.length && !allowed.some(Boolean)) {
-      setState("blocked");
-      return;
-    }
-    setEntries(await scanSources(list.filter((_, i) => allowed[i])));
-    setState("ready");
+    const remembered = await loadBoardList<BoardEntry>();
+    // A source that can't be read right now keeps last visit's list; a board
+    // that is really gone fails to open and can be disconnected with its ×.
+    const found = await Promise.all(
+      list.map(async (s, i) => (allowed[i] && (await scanSource(s))) || lastSeen(s, remembered)),
+    );
+    // Two sources with the same name and path would clash in the address bar; keep one.
+    const all = [...new Map(found.flat().map((e) => [e.id, e])).values()];
+    setEntries(all);
+    void saveBoardList(all);
+    setState(allowed.every(Boolean) ? "ready" : "blocked");
   }, []);
 
   useEffect(() => {
@@ -48,7 +63,7 @@ export function useLibrary() {
   }, [refresh]);
 
   useEffect(() => {
-    const onFocus = () => state === "ready" && void refresh(sources);
+    const onFocus = () => state !== "loading" && void refresh(sources);
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [refresh, sources, state]);
@@ -105,4 +120,14 @@ export function useLibrary() {
   const removeGroup = useCallback((id: string) => changeGroups((list) => list.filter((g) => g.id !== id)), [changeGroups]);
 
   return { sources, entries, groups, state, add, remove, allowAccess, saveGroup, removeGroup };
+}
+
+/**
+ * A source's boards as last listed, for while the browser won't let the app
+ * read it. A file needs no list: it is its own board (size and date unknown).
+ */
+function lastSeen(source: Source, remembered: readonly BoardEntry[]): BoardEntry[] {
+  const inside = remembered.filter((e) => e.id === source.name || e.id.startsWith(source.name + "/"));
+  if (inside.length || source.kind === "directory") return inside;
+  return [{ id: source.name, name: source.name, folder: "", handle: source, size: NaN, lastModified: NaN }];
 }

@@ -83,7 +83,7 @@ export function LibraryScreen(p: Props) {
     return p.groups.filter((g) => g.name.toLowerCase().includes(q));
   }, [p.groups, query]);
 
-  const hasBoards = p.state === "ready" && p.entries.length > 0;
+  const hasBoards = p.state !== "loading" && p.entries.length > 0;
 
   return (
     <div className={styles.screen}>
@@ -147,7 +147,16 @@ export function LibraryScreen(p: Props) {
         )}
 
         {/* Above the connected list, which can grow long enough to push it off the screen. */}
-        {p.state === "blocked" && (
+        {p.state === "blocked" && hasBoards && (
+          <p className={styles.waiting}>
+            Showing your boards from last time. Click one to open it, or
+            <button className={styles.primary} onClick={p.onAllowAccess}>
+              Show my boards
+            </button>
+            to check every folder for new ones.
+          </p>
+        )}
+        {p.state === "blocked" && !hasBoards && (
           <Hero title="Welcome back">
             <p>Your browser asks once per visit before showing your boards again.</p>
             <p className={styles.hint}>Choose “Allow on every visit” to skip this step next time.</p>

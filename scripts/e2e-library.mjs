@@ -1,26 +1,26 @@
-// End-to-end check of the library's "Welcome back" step, in headless Edge.
+// End-to-end check of the library on a new visit, in headless Edge.
 //
 //   npm run e2e:library                          against the live site
 //   npm run e2e:library -- http://localhost:5181 against `npm run build && npm run preview`
 //
-// On a new visit the browser wants one click before the app may read the
-// connected folders and files again. Checks, with many files connected (the
-// owner had 17): the "Show my boards" button is on screen, not pushed below a
-// long list of connected names; and one click gets past this step, even when
-// the browser refuses all but the first prompt. Chrome only shows one permission
+// On a new visit the browser wants a click before the app may read the
+// connected folders and files again, one prompt per click. Checks, with many
+// files connected (the owner had 17): the boards are listed straight away as
+// last time, pictures included, before any click; the "Show my boards" button
+// is on screen, not pushed below a long list of connected names; and a click
+// on a card asks the browser for that board. Chrome only shows one permission
 // prompt per click and throws on the next, so the browser's permission calls
 // are stood in for here: the first request in a page is granted, later ones
 // throw, as in Chrome.
-// It makes its own boards in a temp folder and deletes them, and runs in a
-// fresh browser profile, so nothing it connects is left behind.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-
+// It writes its own boards to the browser's private storage (OPFS), whose file
+// handles are real and readable here, unlike dropped files in a headless
+// browser, and connects them as the app would. It runs in a fresh browser
+// profile, so nothing it makes is left behind.
 import { chromium } from "playwright-core";
 
 const BASE = process.argv[2] ?? "https://excalidraw-slideshow.vercel.app";
 const COUNT = 24;
+const VERSION = "text=/^v\\d+\\.\\d+\\.\\d+/";
 
 let failures = 0;
 const check = (ok, what) => {
@@ -28,9 +28,6 @@ const check = (ok, what) => {
   if (!ok) failures++;
 };
 
-// ---- Throwaway boards ----
-
-const dir = mkdtempSync(path.join(tmpdir(), "e2e-library-"));
 const board = JSON.stringify({
   type: "excalidraw", version: 2, source: "e2e",
   elements: [{
@@ -41,39 +38,50 @@ const board = JSON.stringify({
   }],
   appState: { viewBackgroundColor: "#ffffff" }, files: {},
 });
-const files = Array.from({ length: COUNT }, (_, i) => {
-  const file = path.join(dir, `e2e-library-a-rather-long-board-name-${String(i + 1).padStart(2, "0")}.excalidraw`);
-  writeFileSync(file, board);
-  return file;
-});
-
-// ---- Browser ----
+const names = Array.from({ length: COUNT }, (_, i) => `e2e-library-a-rather-long-board-name-${String(i + 1).padStart(2, "0")}.excalidraw`);
 
 const browser = await chromium.launch({ channel: "msedge" });
 const context = await browser.newContext({ viewport: { width: 1000, height: 640 } });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-const cdp = await context.newCDPSession(page);
 
 try {
-  // Connect every board, the way the owner did: dropped from File Explorer, a few at a time.
+  // Connect every board as its own file, the way the owner's dropped files were.
   await page.goto(BASE);
-  await page.waitForSelector("text=/^v\\d+\\.\\d+\\.\\d+/");
-  for (let i = 0; i < COUNT; i += 6) {
-    const data = { items: [], files: files.slice(i, i + 6), dragOperationsMask: 1 };
-    await cdp.send("Input.dispatchDragEvent", { type: "dragEnter", x: 500, y: 400, data });
-    await cdp.send("Input.dispatchDragEvent", { type: "dragOver", x: 500, y: 400, data });
-    await cdp.send("Input.dispatchDragEvent", { type: "drop", x: 500, y: 400, data });
-    await page.waitForURL(/\/view\//, { timeout: 30_000 });
-    // Let the group finish opening: leaving mid-load aborts the navigation back.
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(1500);
-    await page.goto(BASE);
-    await page.waitForSelector("text=/^v\\d+\\.\\d+\\.\\d+/");
-  }
+  await page.waitForSelector(VERSION);
+  await page.evaluate(async ({ names, board }) => {
+    const root = await navigator.storage.getDirectory();
+    const handles = [];
+    for (const name of names) {
+      const handle = await root.getFileHandle(name, { create: true });
+      const out = await handle.createWritable();
+      await out.write(board);
+      await out.close();
+      handles.push(handle);
+    }
+    const db = await new Promise((resolve) => {
+      const open = indexedDB.open("excalidraw-slideshow", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("kv");
+      open.onsuccess = () => resolve(open.result);
+    });
+    await new Promise((resolve) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(handles, "sources");
+      tx.oncomplete = resolve;
+    });
+    db.close();
+  }, { names, board });
+  await page.reload();
+  await page.waitForSelector(VERSION);
   const connected = await page.locator("[aria-label='Connected folders and files'] li").count();
-  check(connected === COUNT, `all ${COUNT} dropped boards are connected (${connected})`);
+  check(connected === COUNT, `all ${COUNT} boards are connected (${connected})`);
+
+  const cards = page.locator("main ol button:has-text('e2e-library')");
+  const first = cards.filter({ hasText: "name-01" });
+  // Let the first card draw its picture, as it would have on an earlier visit.
+  await first.scrollIntoViewIfNeeded();
+  await first.locator("img").waitFor({ timeout: 30_000 });
 
   // A new visit: the browser hasn't allowed anything yet, and grants one prompt per page, as Chrome does.
   await context.addInitScript(() => {
@@ -91,21 +99,31 @@ try {
     };
   });
   await page.reload();
-  const button = page.locator("button:has-text('Show my boards')");
-  await button.waitFor({ timeout: 10_000 });
-  const box = await button.boundingBox();
-  const height = page.viewportSize().height;
-  check(box !== null && box.y + box.height <= height, `“Show my boards” is on screen with ${COUNT} things connected (bottom ${Math.round(box?.y + box?.height)} of ${height}px)`);
+  await page.waitForSelector(VERSION);
+  // As the app opens: at the top (a reload would keep the scroll from before).
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await cards.first().waitFor({ timeout: 10_000 }).catch(() => {});
+  const listed = await cards.count();
+  check(listed === COUNT, `before any click, all ${COUNT} boards are listed as last time (${listed})`);
 
-  // The headless browser can't read a dropped file again after a reload, whatever the
-  // permission says, so this checks the click gets past this step, not the board cards.
-  await button.click();
-  const passed = await page.waitForSelector("text=Welcome back", { state: "detached", timeout: 10_000 }).then(() => true, () => false);
-  check(passed, "one click gets past “Welcome back”, even when the browser refuses all but the first prompt");
+  const button = page.locator("button:has-text('Show my boards')");
+  const box = await button.boundingBox({ timeout: 5000 }).catch(() => null);
+  const height = page.viewportSize().height;
+  check(box !== null && box.y + box.height <= height, `“Show my boards” is on screen with ${COUNT} things connected (bottom ${box ? Math.round(box.y + box.height) : "none"} of ${height}px)`);
+
+  await first.scrollIntoViewIfNeeded().catch(() => {});
+  const pictured = await first.locator("img").waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  check(pictured, "…with last time's pictures");
+
+  const third = cards.filter({ hasText: "name-03" });
+  if (await third.count()) await third.click();
+  await page.waitForURL(/\/view\//, { timeout: 10_000 }).catch(() => {});
+  const asked = await page.evaluate(() => JSON.parse(sessionStorage.getItem("e2e-granted") ?? "[]"));
+  check(asked.length === 1 && asked[0] === names[2], `a click on a card asks the browser for that board (${asked.join(", ") || "nothing asked"})`);
+  check(page.url().includes(encodeURIComponent(names[2])) || page.url().includes(names[2]), `…and opens it (${page.url()})`);
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
 } finally {
   await browser.close();
-  rmSync(dir, { recursive: true, force: true });
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

@@ -318,8 +318,18 @@ The site can't see the disk by itself, so the owner connects **sources**:
 folders (`showDirectoryPicker`, Edge/Chrome) and single files (picker or
 drag-and-drop). Their handles live in IndexedDB. On every visit the browser
 may ask again before reading them; Chrome and Edge offer "Allow on every
-visit" to stop that. The library shows a "Show my boards" button for it,
-because the prompt needs a click.
+visit" to stop that. The prompt needs a click, and Chrome shows only one
+prompt per click (a second throws), so asking for every source at once
+fails after the first.
+
+So the library never waits on the prompt to show boards. The list of boards
+found last time is kept in IndexedDB (`boards`, file handles included), and
+a source the browser won't read right now shows last time's boards, with
+their cached pictures (a file source with no list is its own board). A
+click on a card asks the browser for that one board, from that click, then
+opens it. "Show my boards" (above the connected list, which can grow long)
+asks for the sources to find boards added since. A board that's really gone
+stays listed until it fails to open; its × disconnects it.
 
 Folders are scanned for `*.excalidraw` up to 4 levels deep, skipping hidden
 folders (`.obsidian`, `.trash`). The list refreshes when the window regains
