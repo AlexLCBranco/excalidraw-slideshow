@@ -14,7 +14,7 @@ Items are grouped in batches (`**Batch:**` line, set in Claude chat): one Claude
 - written automatically a short while after any of these changes, never on the page's own thread if it is heavy, and never blocking ←/→;
 - the board files themselves are never changed, renamed or moved (the app's hard rule stays); only the save file and its pictures folder are written;
 - writing needs write permission on the folder: ask once, in plain words that say why, and keep working exactly as today (browser only) if the owner says no, with a small visible "not saved to the folder" note;
-- on start, and when a folder is connected: if the folder has a save file and this browser has nothing for a board, load it from the file with no question; if both have something different for the same board, keep the newer and never silently drop the other (keep it as a second copy in the pictures folder's side);
+- on start, and when a folder is connected: if the folder has a save file and this browser has nothing for a board, load it from the file with no question; if both have something different for the same board, keep the newer and never silently drop the other (keep the older one as a second, dated copy inside the `slideshow-save` folder);
 - a visible line somewhere quiet says when the folder was last saved, as the gauntlet's whiteboard does;
 - thumbnails and other things that can be rebuilt are not saved.
 Boards opened as single files (no connected folder) are out of scope here: say so in the report and propose what to do.
