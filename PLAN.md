@@ -21,6 +21,8 @@ not host other apps or live widgets inside boards; that is the gauntlet's job.
 
 ## Queued
 
+Approved, specced work is in [`FEATURE_BACKLOG.md`](./FEATURE_BACKLOG.md) (ES items, built in batches). The list below is ideas only.
+
 Ideas raised so far, not yet asked for. Don't start one without the owner
 asking.
 
