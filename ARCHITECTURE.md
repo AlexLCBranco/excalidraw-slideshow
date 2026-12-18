@@ -348,6 +348,55 @@ re-saved to the same file show up the next time the board is opened. Browsers
 without the File System Access API (Firefox, Safari) still get "Open a file"
 and drag-and-drop, just not a remembered library.
 
+## Save file in the folder (`domain/saveFile.ts`, `lib/folderSave.ts`)
+
+Everything the app remembers lives in this browser (`lib/storage.ts`), so a
+dead PC or cleared browser data used to lose it. A connected folder can now
+keep a copy beside the boards: `slideshow-save.json`, with pictures as files
+of their own in `slideshow-save/` (named after the addition's id, so they're
+written once and never rewritten). Only those are ever written; board files
+are never changed, renamed or moved.
+
+- **What's in it**, per board name (as the browser keys them, so a group
+  shown as one board has its own entry): its setup (added text and pictures,
+  cuts, page height) with `changed`, when that last changed; and its visit
+  (last page, last opened). Plus the hand-made groups that use the folder's
+  boards, and notes of deleted ones, so a merge doesn't bring them back.
+  Thumbnails aren't kept: they can be redrawn.
+- **Asking.** A newly connected folder gets one question in the library
+  ("Keep a copy of your changes in …?"). Yes asks the browser for leave to
+  write (`readwrite`); no, or the browser refusing, keeps everything in the
+  browser as before, with "not saved to the folder · Save there" beside the
+  folder's name. A folder that already has a save file (made earlier, or on
+  another PC) counts as yes with no question. On a new visit, "Show my
+  boards" asks for `readwrite` on such folders, so one prompt allows both.
+  Until it's allowed, the file is still read (anything the browser lacks is
+  taken from it) but not written.
+- **When.** `useFolderSave` (owned by `useLibrary`, so it runs with a board
+  open too) saves whenever the folders are listed (start, connecting one,
+  the window regaining focus) and 1.5 s after anything kept changes
+  (`onKeptChange` in storage). Page turns don't trigger it; the last page
+  rides along with the next save.
+- **Merging** (`mergeFolder`, pure, tested). Each side's record carries
+  `changed`, and the browser notes per folder when the two last agreed
+  (`synced`). Whatever only one side has is taken as is, so a cleared
+  browser gets everything back with no question. A side still at the agreed
+  point just hasn't changed, so the other side's change wins quietly. Only
+  when both changed and differ is it a real conflict: the newer wins and the
+  older is written to `slideshow-save/older/<date time>.json`, never
+  dropped. Last pages follow whichever side opened the board last.
+- **Not on the critical path.** All of it is async file and storage calls.
+  Pictures' bytes go through `fetch(dataURL).blob()`, decoded by the
+  browser off the page's thread, and are only read in for boards whose
+  `changed` differs from the file's. `npm run e2e:folder` checks ←/→ are no
+  slower while a save with a 3 MB picture runs.
+- **Safe writes.** `createWritable` writes to a temporary file and swaps it
+  in on close. Pictures are written before the json that names them. A
+  `slideshow-save.json` that isn't ours is left alone and reported.
+- **Not covered:** single board files opened on their own (no folder to
+  write in), and picture files of removed additions, which stay in
+  `slideshow-save/` (never deleting anything is the point).
+
 ## Dropping files (`domain/drop.ts`, `features/open/useWindowFileDrop.ts`)
 
 Files dragged from Explorer can be dropped anywhere, on either screen.
@@ -428,6 +477,9 @@ local ports are fixed because connected folders are remembered per address.
 
 ## History
 
+- **v0.0.31** — Connected folders can keep a save file (`slideshow-save.json`
+  and `slideshow-save/`) with additions, cuts, page heights, groups and last
+  pages, merged with the browser so a new PC or cleared data loses nothing.
 - **v0.0.27** — Boards show as on excalidraw.com at 100%: pages are as wide
   as the owner's screens, not the whole board, and never blown up past 100%.
   The bar shows the real zoom.

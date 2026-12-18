@@ -182,6 +182,49 @@
   font-weight: var(--weight-bold);
 }
 
+/* A folder's save file: the one-time question, and the quiet line beside its name. */
+.ask {
+  max-width: var(--hero-width);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-normal);
+}
+
+.ask p {
+  margin: 0 0 var(--space-3);
+}
+
+.ask strong {
+  color: var(--text);
+}
+
+.askButtons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.saveLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.saveLine[data-problem] {
+  color: var(--warning);
+}
+
+.source .saveAction {
+  width: auto;
+  padding: 0 var(--space-2);
+  color: var(--accent);
+}
+
 .section + .section {
   margin-top: var(--space-7);
 }

@@ -6,10 +6,11 @@ import { type BoardEntry, canConnectFolders } from "../../lib/library";
 import { loadLastOpened, type SavedGroup, type Source } from "../../lib/storage";
 import { ShortcutList } from "../slideshow/ShortcutList";
 import { BoardCard } from "./BoardCard";
-import { displayName } from "./format";
+import { displayName, formatAgo } from "./format";
 import { GroupCard } from "./GroupCard";
 import { GroupPicker } from "./GroupPicker";
 import styles from "./LibraryScreen.module.css";
+import type { FolderSave } from "./useFolderSave";
 import type { LibraryState } from "./useLibrary";
 
 type Sort = "opened" | "edited" | "name";
@@ -39,6 +40,11 @@ interface Props {
   onConnectFolder: () => void;
   onRemoveSource: (source: Source) => void;
   onAllowAccess: () => void;
+  /** Per connected folder (by name): where its save file stands. */
+  folderSave: Readonly<Record<string, FolderSave>>;
+  /** From a click: keep a save file in the folder (the browser asks first). */
+  onAllowFolderSave: (folder: FileSystemDirectoryHandle) => void;
+  onDeclineFolderSave: (folder: FileSystemDirectoryHandle) => void;
 }
 
 /** The home screen: groups of boards, then every board in the connected folders, as cards. */
@@ -84,6 +90,10 @@ export function LibraryScreen(p: Props) {
   }, [p.groups, query]);
 
   const hasBoards = p.state !== "loading" && p.entries.length > 0;
+  // One question at a time: the first folder not yet asked about.
+  const asking = p.sources.find(
+    (s): s is FileSystemDirectoryHandle => s.kind === "directory" && p.folderSave[s.name]?.kind === "unasked",
+  );
 
   return (
     <div className={styles.screen}>
@@ -166,11 +176,33 @@ export function LibraryScreen(p: Props) {
           </Hero>
         )}
 
+        {asking && p.state === "ready" && (
+          <section className={styles.ask} aria-label="Keep a copy in the folder">
+            <p>
+              <strong>Keep a copy of your changes in “{asking.name}”?</strong> Text and pictures you add, page cuts,
+              page sizes and groups are saved in a file there (slideshow-save.json), so they come back on a new PC
+              or after clearing the browser, once that folder is backed up. Your boards themselves are never changed.
+              Your browser will ask to let this site edit files in the folder.
+            </p>
+            <div className={styles.askButtons}>
+              <button className={styles.primary} onClick={() => p.onAllowFolderSave(asking)}>
+                Save in the folder
+              </button>
+              <button className={styles.secondary} onClick={() => p.onDeclineFolderSave(asking)}>
+                No thanks
+              </button>
+            </div>
+          </section>
+        )}
+
         {p.sources.length > 0 && (
           <ul className={styles.sources} aria-label="Connected folders and files">
             {p.sources.map((s, i) => (
               <li key={i} className={styles.source}>
                 {s.kind === "directory" ? "Folder" : "File"}: <strong>{s.name}</strong>
+                {s.kind === "directory" && (
+                  <SaveLine folder={s} save={p.folderSave[s.name]} onAllow={p.onAllowFolderSave} />
+                )}
                 <button onClick={() => p.onRemoveSource(s)} aria-label={`Disconnect ${s.name}`} title="Disconnect">
                   ×
                 </button>
@@ -262,6 +294,29 @@ export function LibraryScreen(p: Props) {
         </details>
       </footer>
     </div>
+  );
+}
+
+/** A quiet note beside a folder's name: when it was last saved, or that it isn't. */
+function SaveLine(p: { folder: FileSystemDirectoryHandle; save?: FolderSave; onAllow: (f: FileSystemDirectoryHandle) => void }) {
+  const save = p.save;
+  if (!save || save.kind === "unasked") return null;
+  if (save.kind === "saving") return <span className={styles.saveLine}>· saving to the folder…</span>;
+  if (save.kind === "saved") {
+    return (
+      <span className={styles.saveLine} title={`slideshow-save.json, written ${new Date(save.at).toLocaleString()}`}>
+        · saved to the folder {formatAgo(save.at)}
+      </span>
+    );
+  }
+  if (save.kind === "failed") return <span className={styles.saveLine} data-problem>· not saved: {save.reason}</span>;
+  return (
+    <span className={styles.saveLine}>
+      · not saved to the folder
+      <button className={styles.saveAction} onClick={() => p.onAllow(p.folder)}>
+        {save.kind === "waiting" ? "Allow" : "Save there"}
+      </button>
+    </span>
   );
 }
 

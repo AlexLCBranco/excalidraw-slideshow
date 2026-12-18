@@ -1,7 +1,7 @@
 import { boardPages, DEFAULT_PAGE_HEIGHT } from "../domain/pages";
 import { isBoardFile, readBoardFile } from "./boardFile";
 import { renderPage } from "./render";
-import { type CachedThumbnail, loadPageHeight, loadThumbnail, type Source, saveThumbnail } from "./storage";
+import { type CachedThumbnail, loadFolderChoice, loadPageHeight, loadThumbnail, type Source, saveThumbnail } from "./storage";
 
 // Parts of the File System Access API (Edge and Chrome) missing from TypeScript's DOM types.
 declare global {
@@ -33,16 +33,24 @@ export interface BoardEntry {
 /** Obsidian vaults hold deep trees of notes; boards live near the top. */
 const MAX_DEPTH = 4;
 const READ = { mode: "read" } as const;
+const WRITE = { mode: "readwrite" } as const;
 /** Longest side of a board card picture, in px. */
 const THUMB_SIZE = 640;
 
 export const canConnectFolders = () => typeof window.showDirectoryPicker === "function";
 
-/** Whether the browser still lets this page read `source`. With `ask`, shows the browser's prompt. */
+/**
+ * Whether the browser still lets this page read `source`. With `ask`, shows
+ * the browser's prompt: for a folder that keeps a save file, the one that
+ * also lets the app write there, so one click allows both.
+ */
 export async function hasAccess(source: Source, ask = false) {
   try {
-    if ((await source.queryPermission?.(READ)) === "granted") return true;
-    return ask && (await source.requestPermission?.(READ)) === "granted";
+    const mode = source.kind === "directory" && loadFolderChoice(source.name) === "yes" ? WRITE : READ;
+    if ((await source.queryPermission?.(mode)) === "granted") return true;
+    const readable = (await source.queryPermission?.(READ)) === "granted";
+    if (!ask) return readable;
+    return (await source.requestPermission?.(mode)) === "granted" || readable;
   } catch {
     // The browser refuses a second prompt from the same click (the click's
     // "user activation" is used up). Skip this one rather than lose the lot.

@@ -5,13 +5,16 @@ import { type BoardEntry, hasAccess, idWithin, scanSource } from "../../lib/libr
 import {
   loadBoardList,
   loadGroups,
+  loadRemovedGroups,
   loadSources,
   type SavedGroup,
   type Source,
   saveBoardList,
   saveGroups,
+  saveRemovedGroups,
   saveSources,
 } from "../../lib/storage";
+import { useFolderSave } from "./useFolderSave";
 
 /**
  * "loading": reading what was connected before.
@@ -54,6 +57,12 @@ export function useLibrary() {
     void saveBoardList(all);
     setState(allowed.every(Boolean) ? "ready" : "blocked");
   }, []);
+
+  // Folders that keep a save file: what it brought back shows straight away.
+  const folderSave = useFolderSave(sources, entries, (result) => {
+    if (result.groupsChanged) setSaved(loadGroups());
+    if (result.browserChanged) setEntries((list) => list.map((e) => ({ ...e })));
+  });
 
   useEffect(() => {
     void latest.current?.then((list) => {
@@ -110,16 +119,42 @@ export function useLibrary() {
 
   /** Adds a hand-made group, or replaces the one with the same id. */
   const saveGroup = useCallback(
-    (group: SavedGroup) =>
+    (saving: SavedGroup) => {
+      const group = { ...saving, changed: Date.now() };
       changeGroups((list) =>
         list.some((g) => g.id === group.id) ? list.map((g) => (g.id === group.id ? group : g)) : [group, ...list],
-      ),
+      );
+    },
     [changeGroups],
   );
 
-  const removeGroup = useCallback((id: string) => changeGroups((list) => list.filter((g) => g.id !== id)), [changeGroups]);
+  const removeGroup = useCallback(
+    (id: string) => {
+      // Noted as deleted, so a folder's save file doesn't bring it back.
+      const gone = saved.find((g) => g.id === id);
+      if (gone) {
+        const note = { id, name: gone.name, boardIds: gone.boardIds, changed: Date.now(), removed: true as const };
+        saveRemovedGroups([...loadRemovedGroups().filter((g) => g.id !== id), note]);
+      }
+      changeGroups((list) => list.filter((g) => g.id !== id));
+    },
+    [changeGroups, saved],
+  );
 
-  return { sources, entries, groups, state, add, remove, allowAccess, saveGroup, removeGroup };
+  return {
+    sources,
+    entries,
+    groups,
+    state,
+    add,
+    remove,
+    allowAccess,
+    saveGroup,
+    removeGroup,
+    folderSave: folderSave.status,
+    allowFolderSave: folderSave.allow,
+    declineFolderSave: folderSave.decline,
+  };
 }
 
 /**

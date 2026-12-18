@@ -154,6 +154,9 @@ export function App() {
             onConnectFolder={connectFolder}
             onRemoveSource={library.remove}
             onAllowAccess={library.allowAccess}
+            folderSave={library.folderSave}
+            onAllowFolderSave={(f) => void library.allowFolderSave(f)}
+            onDeclineFolderSave={library.declineFolderSave}
           />
           {opening && (
             <div className={styles.loading}>

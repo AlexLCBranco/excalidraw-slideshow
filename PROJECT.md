@@ -1,6 +1,6 @@
 # Excalidraw Slideshow — project summary
 
-_Last updated: 2026-11-29, v0.0.30_
+_Last updated: 2026-12-18, v0.0.31_
 
 ## What it is
 
@@ -22,7 +22,8 @@ one click to open a board, clean code.
 
 Vite, React 19, TypeScript (strict), `@excalidraw/excalidraw` (read-only, in
 view mode), ExcelJS (reads workbooks, in a Web Worker), CSS Modules +
-design tokens, Vitest, oxlint. No state library and no backend: settings live in the browser (localStorage, IndexedDB).
+design tokens, Vitest, oxlint. No state library and no backend: settings live in the browser (localStorage, IndexedDB),
+with a copy in a save file in each connected folder that the owner allows.
 Layered `app -> features -> lib -> domain -> styles`; page finding and
 camera maths live in `domain/`, which has the tests.
 
@@ -60,6 +61,13 @@ camera maths live in `domain/`, which has the tests.
   unsaved changes asks "are you sure?" first. The board's own drawing can't
   be deleted
 - Remembers the last page per board; every page has its own address
+- Save file in the folder: once the owner says yes (asked once per folder),
+  added text and pictures, cuts, page heights, groups and last pages are
+  also written to `slideshow-save.json` (pictures in `slideshow-save/`)
+  beside the boards, a moment after each change. A cleared browser or new
+  PC gets it all back on connecting the folder; a real conflict keeps the
+  newer and puts the older in a dated copy. The library shows when each
+  folder was last saved
 - Installable app that opens `.excalidraw` files directly, works offline,
   and updates itself only while the library is showing
 
@@ -74,6 +82,8 @@ camera maths live in `domain/`, which has the tests.
 
 ## Open problems
 
+- Boards opened as single files (not inside a connected folder) aren't in
+  any save file: their additions and cuts are still browser-only
 - Every dropped file joins the library as its own connected item (the owner
   has ~17), and the browser asks about each one separately, on the click
   that opens it. Connecting their folder instead means one question
