@@ -1,0 +1,26 @@
+# backlogkit BL-74: deploys the site. Vercel's automatic deployments are off for main (vercel.json); on every push to main
+# this starts one production deployment, unless the push only changed list files (scripts/deploy.mjs). Red = not deployed.
+# "Run workflow" (Actions tab → deploy) always deploys the newest main. "[skip ci]" in a commit message skips this too.
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the push's first parent can be any number of commits back
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/deploy.mjs
+        env:
+          BEFORE: ${{ github.event.before }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

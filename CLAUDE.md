@@ -100,7 +100,8 @@ that ships a user-visible change. It's shown on the library screen
 (`VersionBadge`), so the owner can check they're running the latest build.
 
 Remote: `github.com/AlexLCBranco/excalidraw-slideshow` (private). Vercel
-deploys every push to `main`, so push after committing.
+deploys every push to `main` that changes more than list files ("Deploying"
+below). One push per batch ("Batches" below).
 
 ## Testing policy
 
@@ -140,3 +141,44 @@ per address, so every address (5180, 5181, vercel.app) has its own library.
 The service worker only runs in production builds. The desktop app's browser
 pane can't register service workers at all, so test offline behaviour in
 headless Edge (e.g. `playwright-core` with `channel: "msedge"`).
+
+## Batches: one session builds one batch (owner's rule, 2026-12-05; same text in every repo)
+
+Why: a session that builds many items fills its context, gets summarised, forgets its own earlier decisions and
+costs the owner far more usage. Short sessions are cheaper and make fewer mistakes.
+- "build the backlog" / "next batch": build the top batch only, then stop. "build Batch X": that batch only.
+  "next": the top item only. "build <ID>": that item only.
+- Every item under Ready in `FEATURE_BACKLOG.md` has a `**Batch:** <letter>` line right under its `**In short:**`
+  line. Batches are chosen in Claude chat when the spec is written (2 to 4 items that touch the same part of the
+  app). The items of a batch sit together in the file, in build order. Never change a batch letter or move an item
+  between batches. An item with no `**Batch:**` line is a batch of its own. Items outside Ready have no batch.
+- "The top batch" is the batch of the first item under Ready that is not blocked. One session builds one batch and
+  nothing else. When the batch is closed out, stop, even if the owner's first message said "build the backlog" and
+  even if there is room left. The report names the batches still waiting.
+- Blocked items in the batch are skipped as usual (or unblock themselves, where this file has that rule) and stay
+  in the backlog with their batch letter.
+- Never work through an auto-compact. If the session's context is past about half, or it has been summarised once,
+  finish the item in hand, close out what is finished, stop, and say which items of the batch are left.
+- One item at a time: finish an item and commit it (code, version bump, lists) before touching the next. Never
+  leave edits of the next item in the tree while testing or pushing the one before.
+- After editing a list file (`FEATURE_BACKLOG.md`, `BUILT.md`, `IDEAS.md`, `REPORTS.md`), check with `git diff --stat`
+  that it really changed before you commit: an edit can fail silently (it has, on Windows line endings).
+- Tests while building an item: only that item's own tests. The repo's full check (everything this file asks for
+  before a push) runs once per batch, on a clean tree, before the push.
+- Never start a test command in watch mode. Give every test command a time limit of 10 minutes; if it is still
+  running then, stop it, find out why, and say so in the report.
+- Closeout, once per batch: full check, one push, one live version check if the repo has a live site (inside the
+  Vercel budget, where this file has one), the lists and the report as this file asks, then a report to the owner
+  of at most ten lines.
+- Where the repo has a `REPORTS.md`, the report's heading there names the batch:
+  `## <YYYY-MM-DD> — Batch A: <the IDs built>` (backlogkit reads it).
+
+## Deploying (backlogkit BL-74, 2026-12-22)
+
+Vercel allows 100 deployments a day for all the owner's projects together, so its automatic deployments are off for `main`
+(`vercel.json`). The `deploy` workflow (`scripts/deploy.mjs`) starts one per push through a Deploy Hook (secret
+`VERCEL_DEPLOY_HOOK`), unless the push only changed list files (`FEATURE_BACKLOG.md`, `BUILT.md`, `IDEAS.md`, `REPORTS.md`).
+- A push of only list files puts nothing live, so there is no new deployment or commit to wait for after it.
+- A red `deploy` check means that push is not live. By hand: GitHub → Actions → deploy → Run workflow.
+- Never write `[skip ci]` in a commit that changes the app: it skips the `deploy` workflow too.
+- A workflow that pushes to `main` itself (`GITHUB_TOKEN`) starts no other workflow: it must run `scripts/deploy.mjs`.
