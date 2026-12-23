@@ -2,6 +2,11 @@
 
 Shipped work only, newest first.
 
+## 2026-12-23
+
+### Internal
+- Only one full check runs on the PC at a time: a second one waits its turn (`scripts/full-check.mjs`, backlogkit BL-76)
+
 ## 2026-12-22
 
 ### Internal
