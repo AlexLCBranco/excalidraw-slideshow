@@ -157,6 +157,11 @@ costs the owner far more usage. Short sessions are cheaper and make fewer mistak
   even if there is room left. The report names the batches still waiting.
 - Blocked items in the batch are skipped as usual (or unblock themselves, where this file has that rule) and stay
   in the backlog with their batch letter.
+- The build runner's sessions (rule of 2026-12-28; the message says "The build runner started this session"): the IDs
+  the message names are the whole job. Items of the same batch with a `Blocked:` line are left out on purpose; they are
+  not a difference. Nobody will answer a question, so never end on one: a question for the owner goes in that item's
+  `Blocked:` line. If a named ID is not under Ready on `main`, or is still blocked, leave it, build the other named ones,
+  and list what was left and why at the end of the report. Build nothing only when none of the named items can be built.
 - Never work through an auto-compact. If the session's context is past about half, or it has been summarised once,
   finish the item in hand, close out what is finished, stop, and say which items of the batch are left.
 - One item at a time: finish an item and commit it (code, version bump, lists) before touching the next. Never
