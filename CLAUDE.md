@@ -162,6 +162,21 @@ costs the owner far more usage. Short sessions are cheaper and make fewer mistak
   not a difference. Nobody will answer a question, so never end on one: a question for the owner goes in that item's
   `Blocked:` line. If a named ID is not under Ready on `main`, or is still blocked, leave it, build the other named ones,
   and list what was left and why at the end of the report. Build nothing only when none of the named items can be built.
+- The chain message (backlogkit BL-86; it starts with "Build these batches one after another"): the chat that gets it is
+  a foreman and builds nothing itself. For each batch the message names, in that order, it starts one fresh sub-agent
+  (never a fork: a clean memory is the point), tells it which batch and IDs to build by this file's rules, and waits
+  until it is done, touching nothing in the folder meanwhile. The sub-agent is that batch's one session: its own full
+  check, one push, its report in `REPORTS.md`. It must not end its turn before the check has ended and the push is done:
+  it starts the check in the background, writing to a log, and looks at that log in one waiting command.
+  Items the message calls stuck are left out on purpose; they are not a difference. The foreman keeps only the ten
+  lines of each report and never answers a `Blocked:` question. It checks on `origin/main` that the batch really was
+  pushed, and stops the chain at the first batch that was stopped, failed its check or built nothing. It also writes
+  the chain's two lines, at the top of `REPORTS.md` (make the file if there is none), each a heading with nothing under
+  it, committed and pushed at once and alone. backlogkit reads them (BL-87), so keep them exact; an item with no batch
+  is named by its ID:
+  before the first batch `## <YYYY-MM-DD> — Chain started: Batch A, Batch Q, BD-9`, and at the end
+  `## <YYYY-MM-DD> — Chain ended: built all 3` or
+  `## <YYYY-MM-DD> — Chain ended: built A, Q · stopped at BD-9: <why, in one sentence>` ("built none" when none was).
 - Never work through an auto-compact. If the session's context is past about half, or it has been summarised once,
   finish the item in hand, close out what is finished, stop, and say which items of the batch are left.
 - One item at a time: finish an item and commit it (code, version bump, lists) before touching the next. Never
