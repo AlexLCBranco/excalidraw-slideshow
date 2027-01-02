@@ -45,7 +45,16 @@
   opacity: 1;
 }
 
+/* No mouse to hover with: always shown. */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
 .actions button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   padding: var(--space-1) var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);

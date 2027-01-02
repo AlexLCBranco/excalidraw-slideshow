@@ -14,11 +14,12 @@ body {
 }
 
 /*
- * Excalidraw's own chrome that is useless in a slideshow: the menu, zoom
- * buttons, help icon and "Scroll back to content". Its class names are not a
+ * Excalidraw's own chrome that is useless in a slideshow: the menu (a bar at
+ * the bottom in a narrow window), zoom buttons, help icon and "Scroll back to content". Its class names are not a
  * public API, so an Excalidraw upgrade may need these selectors updated.
  */
 .excalidraw .App-menu_top__left,
+.excalidraw .App-bottom-bar,
 .excalidraw .layer-ui__wrapper__footer-left,
 .excalidraw .help-icon,
 .excalidraw .scroll-back-to-content {

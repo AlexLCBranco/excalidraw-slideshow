@@ -14,7 +14,9 @@ import {
   toScreen,
 } from "../../domain/selection";
 import type { SceneElement } from "../../domain/types";
+import { tokenPx } from "./cssTokens";
 import styles from "./SelectionLayer.module.css";
+import { useElementSize } from "./useElementSize";
 
 /** A drag shorter than this, in px, is a click: it picks the element under the mouse. */
 const CLICK_PX = 4;
@@ -63,6 +65,8 @@ interface Props {
   onOpacity: (opacity: number) => void;
   /** The page on screen, in scene coordinates: Ctrl+A selects what lies inside it. */
   page: Box;
+  /** Space taken along the top by a workbook's controls, in px. */
+  topSpace: number;
 }
 
 /**
@@ -71,7 +75,7 @@ interface Props {
  * Shift adds to the selection and Ctrl+A takes the whole page. Selected
  * elements are outlined, with their actions just above them.
  */
-export function SelectionLayer({ elements, camera, selected, onSelect, actions, opacity, onOpacity, page }: Props) {
+export function SelectionLayer({ elements, camera, selected, onSelect, actions, opacity, onOpacity, page, topSpace }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
 
   // Ctrl+A selects the page and Ctrl+C runs the copy action, as on excalidraw.com.
@@ -136,6 +140,14 @@ export function SelectionLayer({ elements, camera, selected, onSelect, actions, 
       }
     : null;
 
+  // The buttons sit centred just above the selection, but never past the window's sides or its top.
+  const [buttonsRef, buttons] = useElementSize();
+  const gap = tokenPx("--space-2");
+  const buttonsAt = around && {
+    left: Math.max(buttons.width / 2 + gap, Math.min((around.x0 + around.x1) / 2, window.innerWidth - buttons.width / 2 - gap)),
+    top: Math.max(topSpace + buttons.height + 2 * gap, around.y0),
+  };
+
   return (
     <div className={styles.layer} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
       <svg className={styles.drawing}>
@@ -154,11 +166,11 @@ export function SelectionLayer({ elements, camera, selected, onSelect, actions, 
         )}
       </svg>
 
-      {around && !drag && (
+      {buttonsAt && !drag && (
         <div
+          ref={buttonsRef}
           className={styles.actions}
-          // Never above the top of the screen: a selection there gets its actions over it instead.
-          style={{ left: (around.x0 + around.x1) / 2, top: `max(var(--space-7), ${around.y0}px)` }}
+          style={buttonsAt}
           // Clicking an action mustn't start a new selection, or take focus from the slideshow keys.
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.preventDefault()}

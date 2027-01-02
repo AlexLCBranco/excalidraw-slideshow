@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findPages, fitAll, fitPage, pageAt, zoomAt } from "./pages";
+import { findPages, fitAll, fitPage, pageAt, resized, zoomAt } from "./pages";
 import type { SceneElement } from "./types";
 
 let n = 0;
@@ -121,5 +121,19 @@ describe("pageAt", () => {
     const pages = [0, 1, 2].map((i) => ({ x0: 0, x1: 1, y0: i * 100, y1: (i + 1) * 100, name: "" }));
     expect(pageAt(pages, 150)).toBe(1);
     expect(pageAt(pages, 9999)).toBe(2);
+  });
+});
+
+describe("resized", () => {
+  it("keeps the middle of the view in the middle, and what was in view in view", () => {
+    const from = { width: 1280, height: 890 };
+    const to = { width: 640, height: 870 };
+    const before = { zoom: 0.5, scrollX: 100, scrollY: -2000 };
+    const after = resized(before, from, to);
+    expect(after.zoom).toBe(0.25);
+    const middle = (c: typeof before, s: typeof from) => [s.width / 2 / c.zoom - c.scrollX, s.height / 2 / c.zoom - c.scrollY];
+    expect(middle(after, to)).toEqual(middle(before, from));
+    expect(to.width / after.zoom).toBeGreaterThanOrEqual(from.width / before.zoom);
+    expect(to.height / after.zoom).toBeGreaterThanOrEqual(from.height / before.zoom);
   });
 });

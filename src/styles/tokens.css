@@ -42,7 +42,8 @@
   --search-width: 420px;
   --hero-width: 520px;
   --control-height: 36px;
-  /* Strip kept free at the bottom of the slideshow for the control bar: bar + its gap to the edge + breathing room. */
+  /* Least strip kept free at the bottom of the slideshow for the control bar: bar + its gap to the edge + breathing room.
+     The bar takes more when it wraps in a narrow window. */
   --bar-space: 72px;
   /* A workbook's strips, as in Excel (controls along the top, sheet tabs along the bottom), and the open tab's underline. */
   --dock-height: 48px;
@@ -50,6 +51,8 @@
   --note-width: 320px;
   --thumb-max-height: 360px;
   --icon-button: 36px;
+  /* Least size of the small buttons; set for fingers below. */
+  --tap-min: 0px;
   --progress-height: 3px;
   --blur-md: 8px;
   --laser-dot-radius: 6px;
@@ -101,4 +104,13 @@
   /* Files dragged over the window, and what became of a drop: above everything. */
   --z-drop: 40;
   --drop-border: 3px;
+}
+
+/* Touch screens: everything tapped is at least 40px each way. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 40px;
+    --icon-button: 40px;
+    --tap-min: 40px;
+  }
 }

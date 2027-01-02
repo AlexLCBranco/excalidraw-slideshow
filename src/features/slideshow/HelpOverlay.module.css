@@ -4,7 +4,9 @@
   z-index: var(--z-modal);
   display: grid;
   place-items: center;
-  padding: var(--space-4);
+  overflow-y: auto;
+  /* Clear of the control bar, which stays on top. */
+  padding: calc(var(--strip-top) + var(--space-4)) var(--space-4) calc(var(--strip-bottom) + var(--space-2));
   background: var(--scrim);
   backdrop-filter: blur(var(--blur-md));
 }
@@ -22,4 +24,10 @@
   font-size: var(--font-size-lg);
   font-weight: var(--weight-bold);
   text-align: center;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: var(--space-4);
+  }
 }

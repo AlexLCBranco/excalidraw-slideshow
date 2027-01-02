@@ -1,6 +1,6 @@
 # Excalidraw Slideshow — project summary
 
-_Last updated: 2026-12-18, v0.0.31_
+_Last updated: 2027-01-02, v0.0.32_
 
 ## What it is
 
@@ -68,6 +68,8 @@ camera maths live in `domain/`, which has the tests.
   PC gets it all back on connecting the folder; a real conflict keeps the
   newer and puts the older in a dated copy. The library shows when each
   folder was last saved
+- Fits every window from a phone to a big monitor, half-screen windows
+  included: the slide stays whole and the controls never cover it
 - Installable app that opens `.excalidraw` files directly, works offline,
   and updates itself only while the library is showing
 

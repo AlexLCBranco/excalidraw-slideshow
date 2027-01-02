@@ -209,8 +209,10 @@ this. `e2e:pages` covers page sizes, cuts, the whole-board view and zoom;
 ### Controls
 
 The `ControlBar` stays on screen by default. It gets its own strip at the
-bottom (`--bar-space`): the page is fitted into the area above it and the
-bottom mask covers the strip, so the bar never hides any of the drawing. `H`
+bottom (at least `--bar-space`; its real height is measured, as the bar takes
+two lines in a narrow window): the page is fitted into the area above it and the
+bottom mask covers the strip, so the bar never hides any of the drawing. The
+"Unsaved changes" buttons sit in the same strip. `H`
 hides it (remembered): the page then uses the full height and the bar fades
 in only while the mouse moves. A progress line along the bottom edge is
 always visible, and a corner counter shows whenever the bar is hidden. The
@@ -435,6 +437,28 @@ once: until the Back lands the address still names the board, and a second
 request (any re-render of App's address effect) used to go Back twice, out
 of the app (`about:blank` in a fresh tab).
 
+## Window sizes
+
+The site is public, so every screen fits every window from 360 to 2560 px wide.
+The owner's own come first: 1280 x 890 (the small monitor), 960 and 640 wide
+(half of each monitor) and about 1900 x 870. The rules, and the order in which
+a page gives way (empty space, then secondary things, then columns), are
+CalendarKit's `docs/NARROW.md`. What each screen drops:
+
+| Screen | Small monitor (1280) | Half a big screen (960) | Half a small screen (640) | Phone |
+|---|---|---|---|---|
+| Library | nothing; the version sits at the page's end, not over the cards | search on a second line; three cards in a row | two cards in a row | one card; the buttons on their own line |
+| Slide | nothing | nothing; "Unsaved changes" goes under the bar | the page's name (in the counter's tooltip) and the "All pages" button (the counter opens them) | the bar takes two lines |
+| All pages | nothing | three in a row | two in a row | one |
+| Whole board | nothing | nothing | what the cuts are goes above the buttons | the same, wrapped |
+| Workbook | nothing | nothing | as a slide; the sheet tabs scroll (wheel), the open one stays in view | the same |
+
+On touch screens (`pointer: coarse`) everything tapped is at least 40 px, from
+the size tokens. `npm run e2e:fit` opens every screen and panel at every size and
+fails on sideways scroll, text over text, a control that can't be reached, or a
+slide that is cut or covered; `--shots DIR` also saves pictures. A new screen or
+panel goes on its list.
+
 ## Offline
 
 `@excalidraw/excalidraw` is bundled by Vite. Its fonts are copied from
@@ -477,6 +501,8 @@ local ports are fixed because connected folders are remembered per address.
 
 ## History
 
+- **v0.0.32** — Every screen fits small and split windows, down to a phone; the
+  control bar wraps and the page is fitted above it, whatever its height.
 - **v0.0.31** — Connected folders can keep a save file (`slideshow-save.json`
   and `slideshow-save/`) with additions, cuts, page heights, groups and last
   pages, merged with the browser so a new PC or cleared data loses nothing.

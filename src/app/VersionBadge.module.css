@@ -12,3 +12,10 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Without an empty margin beside the cards, the corner is the page's own, below them, so it covers nothing. */
+@media (max-width: 1540px) {
+  .badge {
+    position: absolute;
+  }
+}

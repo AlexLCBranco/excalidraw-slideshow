@@ -3,7 +3,8 @@
   inset: 0;
   z-index: var(--z-modal);
   overflow-y: auto;
-  padding: var(--space-6) var(--space-6) var(--space-8);
+  /* Clear of the control bar, which stays on top. */
+  padding: calc(var(--strip-top) + var(--space-6)) var(--space-6) calc(var(--strip-bottom) + var(--space-5));
   background: var(--scrim);
   backdrop-filter: blur(var(--blur-md));
   animation: fade-in var(--duration-slow) var(--ease-out);
@@ -11,7 +12,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--thumb-min), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--thumb-min)), 1fr));
   gap: var(--space-5);
   max-width: var(--content-wide);
   margin: 0 auto;
@@ -60,8 +61,6 @@
 }
 
 .label {
-  display: flex;
-  gap: var(--space-2);
   font-size: var(--font-size-sm);
   overflow: hidden;
   white-space: nowrap;
@@ -69,6 +68,7 @@
 }
 
 .number {
+  margin-right: var(--space-2);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }

@@ -1,7 +1,7 @@
 import { Excalidraw } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { textSizeFor } from "../../domain/additions";
 import { type Opacities, opacityOf } from "../../domain/opacity";
@@ -21,7 +21,7 @@ import {
 import { AddedLayer } from "./AddedLayer";
 import { type Confirm, ConfirmDialog } from "./ConfirmDialog";
 import { ControlBar } from "./ControlBar";
-import { cssToken } from "./cssTokens";
+import { cssToken, tokenPx } from "./cssTokens";
 import { CutOverview } from "./CutOverview";
 import { HelpOverlay } from "./HelpOverlay";
 import { LaserPointer } from "./LaserPointer";
@@ -35,6 +35,7 @@ import styles from "./Slideshow.module.css";
 import { TextLayer } from "./TextLayer";
 import { useAdditions } from "./useAdditions";
 import { useCamera } from "./useCamera";
+import { useElementSize } from "./useElementSize";
 import { useFullscreen } from "./useFullscreen";
 import { usePages } from "./usePages";
 import { usePageThumbnails } from "./usePageThumbnails";
@@ -96,8 +97,9 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
   const { additions, added, shown, unsaved, addText, addImages, change, remove, askSave, askDiscard, guardLeave } =
     useAdditions(board, page, showToast, setConfirm);
   const thumbnails = usePageThumbnails(shown, pages, overlay === "grid");
+  const [stripRef, strip] = useElementSize();
   const { view, camera, whole, liveCamera, topSpace, barSpace, zoomIn, zoomOut, resetZoom, holdDrag, wholeAround, showAll, wheel } =
-    useCamera({ api, ready, board, pages, current, wholeOpen: overlay === "whole", barPinned });
+    useCamera({ api, ready, board, pages, current, wholeOpen: overlay === "whole", barPinned, stripHeight: strip.height });
 
   useEffect(() => {
     if (!api) return;
@@ -256,8 +258,25 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
     />
   );
 
+  const saveBar = unsaved && overlay !== "whole" && (
+    <div className={styles.saveBar} data-floating={!barPinned} onMouseDown={(e) => e.preventDefault()} role="status">
+      <span className={styles.saveStatus}>Unsaved changes</span>
+      <button className={styles.saveButton} onClick={askDiscard}>
+        Discard
+      </button>
+      <button className={styles.saveButton} data-primary onClick={askSave}>
+        Save changes
+      </button>
+    </div>
+  );
+
   return (
-    <div className={styles.stage} data-cursor-hidden={ready && !pointer.moving && !temporary && !confirm}>
+    <div
+      className={styles.stage}
+      data-cursor-hidden={ready && !pointer.moving && !temporary && !confirm}
+      // For the panels drawn under the controls, to keep clear of them.
+      style={{ "--strip-top": `${topSpace}px`, "--strip-bottom": `${barSpace}px` } as CSSProperties}
+    >
       <Excalidraw
         excalidrawAPI={setApi}
         initialData={initialData}
@@ -285,6 +304,7 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
           onSelect={(elements) => setSelection({ page: current, elements })}
           actions={actions}
           page={page}
+          topSpace={topSpace}
           opacity={selected.length ? opacityOf(selected[0], opacities) : 100}
           onOpacity={(value) =>
             setOpacities((o) => ({ ...o, ...Object.fromEntries(selected.map((e) => [e.id, value])) }))
@@ -319,12 +339,13 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
       {ready && (
         <>
           <div className={styles.progress} style={{ width: `${((current + 1) / pages.length) * 100}%` }} />
-          <div className={styles.hud} data-visible={!barVisible}>
+          <div className={styles.hud} data-visible={!barVisible && overlay !== "whole"}>
             {current + 1} / {pages.length}
           </div>
           {board.tabs ? (
             <>
               <div
+                ref={stripRef}
                 className={styles.dock}
                 data-edge="top"
                 data-visible={barVisible}
@@ -332,6 +353,7 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
                 onMouseLeave={() => setBarHovered(false)}
               >
                 {controlBar}
+                {barPinned && saveBar}
               </div>
               <div
                 className={styles.dock}
@@ -344,7 +366,10 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
               </div>
             </>
           ) : (
-            controlBar
+            <div ref={stripRef} className={styles.strip}>
+              {controlBar}
+              {barPinned && saveBar}
+            </div>
           )}
         </>
       )}
@@ -381,17 +406,7 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
       )}
       {overlay === "help" && <HelpOverlay onClose={() => setOverlay("none")} />}
 
-      {ready && unsaved && overlay !== "whole" && (
-        <div className={styles.saveBar} onMouseDown={(e) => e.preventDefault()} role="status">
-          <span className={styles.saveStatus}>Unsaved changes</span>
-          <button className={styles.saveButton} onClick={askDiscard}>
-            Discard
-          </button>
-          <button className={styles.saveButton} data-primary onClick={askSave}>
-            Save changes
-          </button>
-        </div>
-      )}
+      {ready && !barPinned && saveBar}
       <input
         ref={imageInput}
         type="file"
@@ -406,7 +421,7 @@ export function Slideshow({ board, initialPage, onPageChange, onOpenAnother, onC
       {confirm && <ConfirmDialog confirm={confirm} onDone={() => setConfirm(null)} />}
 
       {typed && <div className={styles.typed}>Go to page {typed} ↵</div>}
-      <div className={styles.toast} data-visible={toast !== null} style={{ marginTop: topSpace }}>
+      <div className={styles.toast} data-visible={toast !== null} style={{ marginTop: overlay === "whole" ? tokenPx("--bar-space") : topSpace }}>
         {toast}
       </div>
     </div>

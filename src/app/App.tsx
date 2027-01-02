@@ -135,7 +135,7 @@ export function App() {
           onClose={toLibrary}
         />
       ) : (
-        <>
+        <div className={styles.library}>
           <LibraryScreen
             state={library.state}
             sources={library.sources}
@@ -165,7 +165,7 @@ export function App() {
             </div>
           )}
           <VersionBadge />
-        </>
+        </div>
       )}
       <DropOverlay dragging={dragging} note={dropNote} />
     </>

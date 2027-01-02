@@ -77,7 +77,7 @@ check(sheet.join() === "0,0,0", `empty cells of the column-painted sheet are bla
 // ribbon is), the sheet tabs along the bottom-left, and the page right under the controls.
 const strip = await page.evaluate(() => {
   const nav = document.querySelector('nav[aria-label="Sheets"]').getBoundingClientRect();
-  const bar = document.querySelector('button[title="All pages (G)"]').getBoundingClientRect();
+  const bar = document.querySelector('button[title^="All pages (G)"]').getBoundingClientRect();
   const dock = getComputedStyle(document.documentElement).getPropertyValue("--dock-height");
   return { navLeft: nav.left, navBottom: nav.bottom, barBottom: bar.bottom, dock: parseFloat(dock), h: innerHeight };
 });

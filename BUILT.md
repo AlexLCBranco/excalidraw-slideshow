@@ -2,6 +2,10 @@
 
 Shipped work only, newest first.
 
+## 2027-01-02
+- ES-2 — Smaller screens and split screen (v0.0.32)
+  The library, slides, panels and workbooks fit your 1280 x 1024 monitor, half of either screen, and any window down to a phone: nothing sideways, no buttons off the edge, the slide whole and never under the controls.
+
 ## 2026-12-23
 
 ### Internal

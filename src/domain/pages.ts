@@ -211,6 +211,19 @@ export function zoomAt(camera: Camera, x: number, y: number, zoom: number): Came
   };
 }
 
+/**
+ * The camera after the window goes from one size to another: the same scene
+ * point stays in the middle, and everything that was in view still is.
+ */
+export function resized(camera: Camera, from: { width: number; height: number }, to: { width: number; height: number }): Camera {
+  const zoom = camera.zoom * Math.min(to.width / from.width, to.height / from.height);
+  return {
+    zoom,
+    scrollX: camera.scrollX - from.width / (2 * camera.zoom) + to.width / (2 * zoom),
+    scrollY: camera.scrollY - from.height / (2 * camera.zoom) + to.height / (2 * zoom),
+  };
+}
+
 /** The page containing scene height `y`, used to stay in place when pages change. */
 export function pageAt(pages: readonly Page[], y: number) {
   const i = pages.findIndex((p) => p.y1 > y);
